@@ -15,9 +15,29 @@ models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
 
+api_router=APIRouter()
 # ====================================================================
 # ENDPOINTS DE PRODUCTOS
 # ====================================================================
+
+@api_router.post("/usuarios", response_model=schemas.UsuarioResponse, status_code=status.HTTP_201_CREATED)
+def registrar_usuario(usuario: schemas.UsuarioCreate, db:Sessions=Depends(get_db)):
+    try: 
+        return crud.crear_usuario(db, usuario)
+    except ValueError as e:
+        raise HTTPExceptions(status_code=400, detail=str(e))
+
+@api_router.post("/login", response_model=schemas.Token)
+def login(form_data: OAuth2PasswordRequestForm =Depends(), db:Sessions=Depends(get_db)):
+    user=crud.obtener_usuario_por_email(db, form_data.username)
+    if not user or not verify_password(form_data.password, user.hashed_password):
+        raise HTTPException(status_code=401, detail="Credenciales invalidas")
+    token = crear_token(sub=user.email, es_admin=user.es_admin)
+    return {"access_token": token, "token_type": "bearer"}
+
+@api_router.get("/usuarios/me", response_model=schemas.UsuarioResponse)
+def admin_ping(_admin=Depends(require_admin)):
+    return{"ok": True, "role": "admin"}
 
 @app.get("/productos", response_model=list[schemas.ProductoResponse])
 def listar_productos(db: Session = Depends(get_db)):
@@ -25,7 +45,7 @@ def listar_productos(db: Session = Depends(get_db)):
 
 
 # CORREGIDO: response_model ahora espera un solo objeto ProductoResponse
-@app.post("/productos", response_model=schemas.ProductoResponse)
+@app.post("/productos", response_model=schemas.ProductoResponse, dependecies=[Depends(require_admin)])
 def agregar_productos(producto: schemas.ProductoCreate, db: Session = Depends(get_db)):
     return crud.crear_producto(db, producto)
 
