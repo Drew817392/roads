@@ -10,10 +10,6 @@ from auths import crear_token, verify_password
 
 api_router = APIRouter()
 
-# ==========================================
-# RUTAS DE PRODUCTOS
-# ==========================================
-
 @api_router.get("/productos", response_model=list[schemas.ProductoResponse], tags=["productos"])
 def listar_productos(db: Session = Depends(get_db)):
     return crud.obtener_productos(db)
@@ -47,10 +43,6 @@ def crear_categoria(categoria: schemas.CategoriaCreate, db: Session = Depends(ge
 @api_router.get("/categorias", response_model=list[schemas.CategoriaResponse], tags=["categorias"])
 def listar_categoria(db: Session = Depends(get_db)):
     return crud.obtener_categoria(db)
-
-# ==========================================
-# RUTAS DE AUTENTICACIÓN Y USUARIOS
-# ==========================================
 
 @api_router.post("/usuarios", response_model=schemas.UsuarioResponse, status_code=status.HTTP_201_CREATED, tags=["auth"])
 def registrar_usuario(usuario: schemas.UsuarioCreate, db: Session = Depends(get_db)):
